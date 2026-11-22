@@ -26,6 +26,10 @@ Fixes:
 - CI: lock `pyahocorasick` 2.3.1 instead of 2.0.0. 2.0.0 has no Python 3.12
   wheels, and building it from source fails with GCC 15 (C23 makes `bool` a
   keyword), which broke the Python 3.12 test and lint jobs.
+- Fix the `html` cleaner putting a space wherever an inline element ends, so
+  `<a>410 U.S. 113</a>, 115` and `<em>Id</em>. at 263` no longer lose their
+  pin cite or citation. Block-level elements, footnote marks, and the start of
+  an element still separate text with a space. #364
 
 ## Current
 
