@@ -34,9 +34,70 @@ def clean_text(text, steps: Iterable[str | Callable[[str], str]]) -> str:
     return text  # type: ignore
 
 
+_IGNORED_TAGS = frozenset(
+    {
+        "head",
+        "link",
+        "page-number",
+        "script",
+        "style",
+    }
+)
+_BLOCK_TAGS = frozenset(
+    {
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "br",
+        "caption",
+        "dd",
+        "div",
+        "dl",
+        "dt",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "tbody",
+        "td",
+        "tfoot",
+        "th",
+        "thead",
+        "tr",
+        "ul",
+    }
+)
+_SEPARATED_TAGS = frozenset({"footnotemark", "sup"})
+_SEPARATED_CLASSES = frozenset({"footnotemark", "page-label"})
+
+
 def html(html_content: str) -> str:
     """Given HTML markup, return only text that would be rendered visibly.
     Adopted from freelawproject/juriscraper/lib/html_utils.py#L163.
+
+    Does not add a space right after a closing inline tag (such as
+    ``<a>410 U.S. 113</a>, 115`` or ``<em>Id</em>.``) or a removed page
+    marker (``can<page-number>*642</page-number>not``). Adds spaces at block
+    tags, around footnote and page-label tags, when a non-empty tag opens,
+    and where whitespace already sits between nodes.
 
     Args:
         html_content: The HTML string.
@@ -45,17 +106,63 @@ def html(html_content: str) -> str:
         Text that is visible.
     """
     html_tree = lxml.html.fromstring(html_content)
-    text = html_tree.xpath(
-        """//text()[normalize-space() and not(
-            parent::style |
-            parent::link |
-            parent::head |
-            parent::page-number |
-            parent::script |
-            parent::*[@class="star-pagination"]
-            )]"""
-    )
-    return " ".join(text)
+    parts: list[str] = []
+    need_space = False
+
+    def _append_text(text: str) -> None:
+        nonlocal need_space
+        if not text:
+            return
+        if text.isspace():
+            if parts:
+                need_space = True
+            return
+        if (
+            need_space
+            and parts
+            and not parts[-1][-1].isspace()
+            and not text[0].isspace()
+        ):
+            parts.append(" ")
+        need_space = False
+        parts.append(text)
+
+    def _walk(elem: lxml.html.HtmlElement) -> None:
+        nonlocal need_space
+        if not isinstance(elem.tag, str):
+            return
+        tag = elem.tag.lower()
+        classes = set((elem.get("class") or "").split())
+        if tag in _IGNORED_TAGS or "star-pagination" in classes:
+            return
+
+        is_boundary = (
+            tag in _BLOCK_TAGS
+            or tag in _SEPARATED_TAGS
+            or bool(classes & _SEPARATED_CLASSES)
+        )
+        prev_need_space = need_space
+        parts_before = len(parts)
+        if parts:
+            need_space = True
+
+        if elem.text:
+            _append_text(elem.text)
+
+        for child in elem:
+            _walk(child)
+            if child.tail:
+                _append_text(child.tail)
+
+        if is_boundary:
+            if parts:
+                need_space = True
+        elif len(parts) == parts_before:
+            # Empty inline tag (like an empty anchor); do not add a space.
+            need_space = prev_need_space
+
+    _walk(html_tree)
+    return "".join(parts)
 
 
 def inline_whitespace(text: str) -> str:

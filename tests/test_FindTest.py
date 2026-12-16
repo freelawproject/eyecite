@@ -2102,3 +2102,32 @@ class FindTest(TestCase):
         citations = get_citations(text)
         self.assertEqual(len(citations), 2)
         mock_warn.assert_not_called()
+
+    def test_clean_html_preserves_pin_cites_after_inline_tags(self):
+        """Closing an inline tag should not split words or drop the pin cite after it."""
+        html = (
+            '<p>The board relied on <a class="citation">Conn. Gen. Stat. § 10</a>-236b(f), '
+            'and see <a class="citation">410 U.S. 113</a>, 115 (1973). '
+            "<em>Id</em>. at 263. "
+            "See 104 <i>L.Ed.</i>2d 487. "
+            "In <em>Twombly, supra</em>, at 553-554.</p>"
+        )
+        cites = get_citations(
+            markup_text=html, clean_steps=["html", "inline_whitespace"]
+        )
+        by_text = {c.matched_text(): c for c in cites}
+
+        self.assertIn("410 U.S. 113", by_text)
+        self.assertEqual(by_text["410 U.S. 113"].metadata.pin_cite, "115")
+        self.assertIsNone(by_text["410 U.S. 113"].metadata.extra)
+
+        self.assertIn("Id.", by_text)
+        self.assertEqual(by_text["Id."].metadata.pin_cite, "at 263")
+
+        self.assertIn("104 L.Ed.2d 487", by_text)
+
+        self.assertIn("supra,", by_text)
+        self.assertEqual(by_text["supra,"].metadata.pin_cite, "at 553-554")
+        self.assertEqual(
+            by_text["supra,"].metadata.antecedent_guess, "Twombly"
+        )
