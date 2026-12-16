@@ -2102,3 +2102,58 @@ class FindTest(TestCase):
         citations = get_citations(text)
         self.assertEqual(len(citations), 2)
         mock_warn.assert_not_called()
+
+    def test_en_dash_pin_cite_ranges(self):
+        """Pin cites with an en dash (U+2013) should work like hyphen ranges."""
+        cases = [
+            (
+                "Smith v. Jones, 1 F.3d 2, 5\u20137 (9th Cir. 1990).",
+                "Smith v. Jones, 1 F.3d 2, 5\u20137 (9th Cir. 1990)",
+                "5\u20137",
+            ),
+            (
+                "Smith, 1 F.3d at 217\u201322.",
+                "Smith, 1 F.3d at 217\u201322",
+                "217\u201322",
+            ),
+            (
+                "Id. at 217\u201322.",
+                "Id. at 217\u201322",
+                "at 217\u201322",
+            ),
+            (
+                "Id. at 62\u201363, 67\u201368.",
+                "Id. at 62\u201363, 67\u201368",
+                "at 62\u201363, 67\u201368",
+            ),
+            (
+                "Id. at 123:24\u201325.",
+                "Id. at 123:24\u201325",
+                "at 123:24\u201325",
+            ),
+            (
+                "Id. at 123:24\u2013124:25.",
+                "Id. at 123:24\u2013124:25",
+                "at 123:24\u2013124:25",
+            ),
+            (
+                "Smith, supra, at 217\u201322.",
+                "Smith, supra, at 217\u201322",
+                "at 217\u201322",
+            ),
+            (
+                "12 Harv. L. Rev. 1, 5\u20137 (1898).",
+                "12 Harv. L. Rev. 1, 5\u20137 (1898)",
+                "5\u20137",
+            ),
+        ]
+        for text, expected_span, expected_pin in cases:
+            with self.subTest(text=text):
+                cite = get_citations(text)[-1]
+                self.assertEqual(text[slice(*cite.full_span())], expected_span)
+                self.assertEqual(cite.metadata.pin_cite, expected_pin)
+
+        # An em dash (U+2014) separates clauses, not page numbers.
+        em_dash_text = "Id. at 217\u201422."
+        em_cite = get_citations(em_dash_text)[-1]
+        self.assertIsNone(em_cite.metadata.pin_cite)
