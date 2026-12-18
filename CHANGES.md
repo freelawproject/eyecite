@@ -17,6 +17,8 @@ Changes:
 - Docs: remove the old contributor license agreement form. The README now says that the agreement is signed online through the CLA Assistant bot.
 
 Fixes:
+- Recognize explicit record and pleading references as unknown citations, so
+  following Id. citations do not resolve to an earlier case. #349
 - CI: harden the benchmark's `repository_dispatch` job against shell script
   injection by passing `client_payload` values through the environment and
   validating their shape, instead of interpolating them into `run:`. #337
