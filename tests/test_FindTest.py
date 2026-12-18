@@ -935,7 +935,7 @@ class FindTest(TestCase):
             "5 Cal. 4th 1",
             "410 S.W.2d 1",  # custom-regex collapse, predates #305
         ):
-            cite = get_citations(cite_string)[0]
+            cite = get_citations(Document(cite_string))[0]
             self.assertEqual(
                 len(cite.all_editions),
                 1,
@@ -947,7 +947,7 @@ class FindTest(TestCase):
         # Genuine ambiguity must be preserved: "B.R." maps to two distinct
         # editions (Bankruptcy Reporter and Baltimore City Reports), so
         # de-duplication must not collapse it to one.
-        ambiguous = get_citations("1 B.R. 1")[0]
+        ambiguous = get_citations(Document("1 B.R. 1"))[0]
         self.assertEqual(len(ambiguous.all_editions), 2)
         self.assertEqual(len(set(ambiguous.all_editions)), 2)
 
@@ -1419,15 +1419,15 @@ class FindTest(TestCase):
             )
 
     def test_markup_text_without_html_clean_step(self) -> None:
-        """Does passing `markup_text` without an `html` clean step auto-add
+        """Does a markup `Document` without an `html` clean step auto-add
         it (with a warning) instead of crashing?
 
         """
         markup = "<p>Lissner v. Test, <i>1 U.S. 1</i> (1982)</p>"
 
-        # clean_steps omitted entirely (get_citations defaults it to None)
+        # clean_steps omitted entirely
         with self.assertLogs("eyecite.models", level="WARNING") as logs:
-            cites = get_citations(markup_text=markup)
+            cites = get_citations(Document(markup, has_markup=True))
         self.assertEqual([c.matched_text() for c in cites], ["1 U.S. 1"])
         self.assertTrue(
             any("`html` has been added" in line for line in logs.output)
@@ -1436,13 +1436,17 @@ class FindTest(TestCase):
         # clean_steps provided but missing "html", must prepend it
         with self.assertLogs("eyecite.models", level="WARNING"):
             cites = get_citations(
-                markup_text=markup, clean_steps=["all_whitespace"]
+                Document(
+                    markup, has_markup=True, clean_steps=["all_whitespace"]
+                )
             )
         self.assertEqual([c.matched_text() for c in cites], ["1 U.S. 1"])
 
         # clean_steps already containing "html" stays untouched and quiet
         with self.assertNoLogs("eyecite.models", level="WARNING"):
-            cites = get_citations(markup_text=markup, clean_steps=["html"])
+            cites = get_citations(
+                Document(markup, has_markup=True, clean_steps=["html"])
+            )
         self.assertEqual([c.matched_text() for c in cites], ["1 U.S. 1"])
 
     def test_markup_plaintiff_and_antecedent_guesses(self) -> None:
