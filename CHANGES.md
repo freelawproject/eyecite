@@ -17,6 +17,11 @@ Changes:
 - Docs: remove the old contributor license agreement form. The README now says that the agreement is signed online through the CLA Assistant bot.
 
 Fixes:
+- Stop `clean.html` from adding a space right after closing inline tags
+  (like `<a>410 U.S. 113</a>, 115` or `<em>Id</em>.`) or removed page
+  markers (`can<page-number>*642</page-number>not`), which split words and
+  dropped pin cites. Spaces are still kept at block tags, footnote and
+  page-label tags, opening tags, and existing whitespace. #364
 - CI: harden the benchmark's `repository_dispatch` job against shell script
   injection by passing `client_payload` values through the environment and
   validating their shape, instead of interpolating them into `run:`. #337

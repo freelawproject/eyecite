@@ -18,6 +18,58 @@ class UtilsTest(TestCase):
                 " <style>ignore</style> __ <i> word  word </i>",
                 " word word ",
             ),
+            (
+                ["html", "inline_whitespace"],
+                '<p>The board relied on <a class="citation">Conn. Gen. Stat. § 10</a>-236b(f), '
+                'and see <a class="citation">410 U.S. 113</a>, 115 (1973).</p>',
+                "The board relied on Conn. Gen. Stat. § 10-236b(f), and see 410 U.S. 113, 115 (1973).",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                "<em>Id</em>. at 263",
+                "Id. at 263",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                "104 <i>L.Ed.</i>2d 487",
+                "104 L.Ed.2d 487",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                "In <em>Twombly, supra</em>, at 553-554",
+                "In Twombly, supra, at 553-554",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                "can<page-number>*642</page-number>not",
+                "cannot",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                "<em>Jin Fuey Moy</em><em>v. United States,</em>",
+                "Jin Fuey Moy v. United States,",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                "17<i>C.F.R.</i>",
+                "17 C.F.R.",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                "<p>First</p><p>Second</p>",
+                "First Second",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                'foo<sup>1</sup>bar <a class="footnotemark">2</a>baz '
+                '<footnotemark>3</footnotemark>qux <a class="page-label">*4</a>end',
+                "foo 1 bar 2 baz 3 qux *4 end",
+            ),
+            (
+                ["html", "inline_whitespace"],
+                '<a class="citation">410 U.S. 113</a><a id="p113"></a>, 115',
+                "410 U.S. 113, 115",
+            ),
         )
         for steps, text, expected in test_pairs:
             print("Testing clean_text for " + text.replace("\n", " "), end=" ")
