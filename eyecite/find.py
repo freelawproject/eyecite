@@ -27,12 +27,17 @@ from eyecite.models import (
     ResourceCitation,
     SectionToken,
     ShortCaseCitation,
+    ShortLawCitation,
     SupraCitation,
     SupraToken,
     Tokens,
     UnknownCitation,
 )
-from eyecite.regexes import SUPRA_ANTECEDENT_REGEX, reference_pin_cite_re
+from eyecite.regexes import (
+    EXPLICIT_LAW_PREFIX_REGEX,
+    SUPRA_ANTECEDENT_REGEX,
+    reference_pin_cite_re,
+)
 from eyecite.tokenizers import Tokenizer, default_tokenizer
 from eyecite.utils import is_valid_name
 
@@ -118,12 +123,18 @@ def get_citations(
             citation = _extract_supra_citation(document.words, i)
 
         # CASE 4: Token is a section marker.
-        # In this case, it's likely that this is a reference to a citation,
-        # but we're not sure what it is if it doesn't match any of the above.
-        # So we record this marker in order to keep an accurate list of the
-        # possible antecedents for id citations.
         elif token_type is SectionToken:
-            citation = UnknownCitation(cast(SectionToken, token), i)
+            section_token = cast(SectionToken, token)
+            # The prefix is short; a bounded window avoids rescanning the
+            # whole text for every marker
+            if re.compile(EXPLICIT_LAW_PREFIX_REGEX).search(
+                document.plain_text,
+                max(0, section_token.start - 50),
+                section_token.start,
+            ):
+                citation = UnknownCitation(section_token, i)
+            else:
+                citation = ShortLawCitation(section_token, i)
 
         # CASE 5: The token is not a citation.
         else:

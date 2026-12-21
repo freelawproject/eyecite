@@ -95,8 +95,36 @@ STOP_WORD_REGEX = space_boundaries_re(
     strip_punctuation_re(rf"(?P<stop_word>{'|'.join(STOP_WORDS)})")
 )
 
-# Regex for SectionToken
-SECTION_REGEX = r"(\S*§\S*)"
+# Law subsection, capture a single subsection like "(a)" or "(viii)":
+LAW_SUBSECTION = r"(?:\([0-9a-zA-Z]{1,4}\))"
+
+# Regex for SectionToken. Not reporters_db's law_section, which never reaches
+# its parenthetical branch and rejects letter suffixes ("93a"). The en dash is
+# a separator because U.S. Reports prints "§ 2000e–2". Hyperscan compiles
+# these patterns as UTF-8 bytes, so multi-byte characters must sit outside
+# character classes: the en dash and the no-break space are alternations.
+LAW_SECTION_SEPARATOR = r"(?:[\-.:]|–)"
+LAW_SECTION_REGEX = (
+    rf"(?P<section>\d+[a-z]?(?:{LAW_SECTION_SEPARATOR}\d+[a-z]?){{0,3}}"
+    rf"{LAW_SUBSECTION}*)"
+)
+# The trailing guard stops partial number capture: "§ 5th Cir." would capture
+# "5", and "§ 1.401(k)-1" would capture "1.401(k)". A separator ends the
+# section only when no letter or digit follows it. The guard consumes chars
+# because hyperscan rejects lookaheads. The en dash isn't rejected here, as
+# excluding it from the class would also exclude the first byte of curly
+# quotes under hyperscan. Section and guard are optional as a unit so a bare
+# or glued marker ("§Analysis") still counts. Group 1 is the marker alone;
+# SectionToken.from_match extends the span.
+SECTION_GUARD = r"(?:[^a-zA-Z0-9\-.:/(]|[\-.:/(](?:[^a-zA-Z0-9]|$)|$)"
+SECTION_REGEX = (
+    rf"(§§?)(?:(?:\s|{chr(0xA0)})*{LAW_SECTION_REGEX}{SECTION_GUARD})?"
+)
+# Title and abbreviation right before a section marker, as in
+# "15 U.S.C. § 78j(b)": a full law cite reporters_db couldn't parse, which
+# must not inherit another title as a short cite. One capital per repetition
+# keeps matching linear.
+EXPLICIT_LAW_PREFIX_REGEX = r"\b\d+\s+(?:[A-Z]\.?\s?)+$"
 
 # Regex for ParagraphToken
 PARAGRAPH_REGEX = r"(\n)"
@@ -231,14 +259,6 @@ PIN_CITE_REGEX = rf"""
             \ ?[(\[]|    # space and start of parens
             $            # end of text
         )
-    )
-"""
-
-# Law subsection regex:
-# Capture a single subsection like "(a)", "(1)", or "(viii)":
-LAW_SUBSECTION = r"""
-    (?:
-        \([0-9a-zA-Z]{1,4}\)
     )
 """
 
