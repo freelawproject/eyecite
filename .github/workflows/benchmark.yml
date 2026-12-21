@@ -5,7 +5,7 @@ on:
     # `types:` is set the defaults no longer apply, so they must be listed.
     types: [opened, synchronize, reopened, labeled]
   repository_dispatch:
-    types: [ reporters-db-pr ]
+    types: [reporters-db-pr]
 
 env:
   main: "$(/usr/bin/git log -1 --format='%H')"
@@ -59,16 +59,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Python
         id: setup-python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: 3.12
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
           version: "0.7.x"
@@ -129,7 +129,7 @@ jobs:
           cp benchmark/benchmark.py "$RUNNER_TEMP/benchmark.py"
           git stash --include-untracked
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: freelawproject/eyecite
           ref: main
@@ -184,16 +184,31 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Validate dispatch payload
+        # `client_payload` is caller-supplied JSON, and pr_number/commit are
+        # used by every step below (sticky comments, the install URL,
+        # destination_folder), so gate the whole job here. The error output
+        # deliberately omits the raw value: the payload can contain newlines,
+        # and a second echoed line would be parsed by the runner as a
+        # workflow command.
+        env:
+          PR_NUMBER: ${{ github.event.client_payload.pr_number }}
+          COMMIT: ${{ github.event.client_payload.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]{1,9}$ ]] || { echo "::error::client_payload.pr_number malformed"; exit 1; }
+          [[ "$COMMIT" =~ ^[0-9a-fA-F]{7,40}$ ]] || { echo "::error::client_payload.commit malformed"; exit 1; }
 
       - name: Set up Python
         id: setup-python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: 3.12
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
           version: "0.7.x"
@@ -217,14 +232,23 @@ jobs:
           echo "VIRTUAL_ENV=$VIRTUAL_ENV" >> $GITHUB_ENV
 
       - name: Run Tests
+        # `client_payload` is caller-supplied JSON. Never interpolate it into
+        # the shell as `${{ ... }}` -- that substitutes the raw text before bash
+        # parses the line, so a value like `x$(...)` or `` x`...` `` would
+        # execute in this job, which holds FREELAWBOT_TOKEN. Pass it through the
+        # environment instead (bash never re-parses an env value); the shape of
+        # both values is checked by the "Validate dispatch payload" step above.
+        env:
+          PR_NUMBER: ${{ github.event.client_payload.pr_number }}
+          COMMIT: ${{ github.event.client_payload.commit }}
         run: |
+          set -euo pipefail
           uv pip install "git+https://github.com/freelawproject/reporters-db.git"
-          echo ${{ github.event.client_payload.pr_number }}
           curl https://storage.courtlistener.com/bulk-data/eyecite/tests/one-percent.csv.bz2 --output benchmark/bulk-file.csv.bz2
           python benchmark/benchmark.py --branches original
-          uv pip install "git+https://github.com/freelawproject/reporters-db.git@${{ github.event.client_payload.commit }}"
+          uv pip install "git+https://github.com/freelawproject/reporters-db.git@$COMMIT"
           # "original" is the baseline; "update" is the reporters-db PR.
-          python benchmark/benchmark.py --branches original update --base original --reporters --pr ${{ github.event.client_payload.pr_number }}
+          python benchmark/benchmark.py --branches original update --base original --reporters --pr "$PR_NUMBER"
           mkdir results
           mv benchmark/output.csv benchmark/original.json benchmark/update.json benchmark/report.md benchmark/chart.png results/
 
