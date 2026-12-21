@@ -22,6 +22,7 @@ from eyecite.models import (
     PlaceholderCitationToken,
     Reporter,
     SectionToken,
+    SectionTokenExtractor,
     StopWordToken,
     SupraToken,
     Token,
@@ -349,7 +350,7 @@ def _populate_reporter_extractors():
                 flags=re.I,
             ),
             # tokens containing section symbols
-            TokenExtractor(
+            SectionTokenExtractor(
                 SECTION_REGEX, SectionToken.from_match, strings=["§"]
             ),
         ]

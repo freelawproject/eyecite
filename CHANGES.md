@@ -15,7 +15,9 @@ Changes:
   dash (`§ 2000e–2`) are captured, which `reporters_db`'s `law_section` does
   not yet allow for full cites. A marker whose number can't be parsed whole
   (`§ 402A`, `§ 1.401(k)-1`) still yields a `ShortLawCitation` spanning the
-  bare marker, with `groups["section"]` set to `None` (#329)
+  bare marker, with `groups["section"]` set to `None`. A marker right after
+  a title and code abbreviation that `reporters_db` can't parse as a full cite
+  (`15 U.S.C. § 78j(b)`) stays an `UnknownCitation` (#329)
 - CI: Publish to PyPI with trusted publishing instead of an API token. #373
 - Add a PR template with an AI Disclosure section.
 - CI: the benchmark now works on fork and Dependabot PRs, with commenting and artifact pushes split into a separate privileged workflow, and fork PRs gated behind a `run-benchmark` label. #332

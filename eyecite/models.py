@@ -918,6 +918,19 @@ class TokenExtractor:
         return self._compiled_regex
 
 
+class SectionTokenExtractor(TokenExtractor):
+    """Extractor for SECTION_REGEX, whose trailing guard can consume the
+    next marker ("§ 1.§ 2"). Resume each search at the end of the token
+    rather than the match, so that marker is still found."""
+
+    def get_matches(self, text):
+        """Return match objects for all matches in text."""
+        pos = 0
+        while m := self.compiled_regex.search(text, pos):
+            yield m
+            pos = m.end("section") if m["section"] else m.end(1)
+
+
 @dataclass(frozen=True)
 class Resource(ResourceType):
     """Thin resource class representing an object to which a citation can be

@@ -16,6 +16,7 @@ from eyecite.models import (
     ReferenceCitation,
     ResourceCitation,
     ShortLawCitation,
+    UnknownCitation,
 )
 from eyecite.test_factories import (
     case_citation,
@@ -1117,6 +1118,30 @@ class FindTest(TestCase):
                 self.assertEqual(len(cites), 1)
                 start, end = cites[0].span()
                 self.assertEqual(text[start:end], "§ 484(a)")
+
+        # A guard char consumed after a section must not hide the next
+        # marker. Hyperscan needs PR #334 here too, as the guard is
+        # followed by the multi-byte "§".
+        for tokenizer in tested_tokenizers[:2]:
+            with self.subTest(
+                "Adjacent markers", tokenizer=type(tokenizer).__name__
+            ):
+                cites = get_citations("See § 1.§ 2.", tokenizer=tokenizer)
+                self.assertEqual(
+                    [c.groups["section"] for c in cites], ["1", "2"]
+                )
+
+        # A marker after a title and code abbreviation is a full law cite
+        # reporters_db couldn't parse, not a short cite.
+        for tokenizer in tested_tokenizers:
+            with self.subTest(
+                "Unparsed full cite", tokenizer=type(tokenizer).__name__
+            ):
+                cites = get_citations(
+                    "See 15 U.S.C. § 78j(b).", tokenizer=tokenizer
+                )
+                self.assertEqual(len(cites), 1)
+                self.assertIsInstance(cites[0], UnknownCitation)
 
         # A section token must not swallow the start of a following full
         # citation whose volume/title abuts the section number.

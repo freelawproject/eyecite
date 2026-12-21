@@ -423,6 +423,15 @@ class ResolveTest(TestCase):
             },
         )
 
+    def test_shortlaw_explicit_title_not_inherited(self):
+        """Does a marker with its own title, which reporters_db can't parse
+        as a full cite, stay unresolved instead of inheriting the earlier
+        title?"""
+        _, _, formatted = self.resolve_text(
+            "42 U.S.C. § 1983. See 15 U.S.C. § 78j(b)."
+        )
+        self.assertEqual(formatted, {"42 U.S.C. § 1983": ["42 U.S.C. § 1983"]})
+
     def test_shortlaw_custom_full_resolver(self):
         """Does a caller's resolve_full_citation also resolve short law
         cites, so no eyecite Resource leaks in beside the caller's own

@@ -120,6 +120,11 @@ SECTION_GUARD = r"(?:[^a-zA-Z0-9\-.:/(]|[\-.:/(](?:[^a-zA-Z0-9]|$)|$)"
 SECTION_REGEX = (
     rf"(§§?)(?:(?:\s|{chr(0xA0)})*{LAW_SECTION_REGEX}{SECTION_GUARD})?"
 )
+# Title and abbreviation right before a section marker, as in
+# "15 U.S.C. § 78j(b)": a full law cite reporters_db couldn't parse, which
+# must not inherit another title as a short cite. One capital per repetition
+# keeps matching linear.
+EXPLICIT_LAW_PREFIX_REGEX = r"\b\d+\s+(?:[A-Z]\.?\s?)+$"
 
 # Regex for ParagraphToken
 PARAGRAPH_REGEX = r"(\n)"

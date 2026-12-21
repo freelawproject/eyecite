@@ -31,8 +31,13 @@ from eyecite.models import (
     SupraCitation,
     SupraToken,
     Tokens,
+    UnknownCitation,
 )
-from eyecite.regexes import SUPRA_ANTECEDENT_REGEX, reference_pin_cite_re
+from eyecite.regexes import (
+    EXPLICIT_LAW_PREFIX_REGEX,
+    SUPRA_ANTECEDENT_REGEX,
+    reference_pin_cite_re,
+)
 from eyecite.tokenizers import Tokenizer, default_tokenizer
 from eyecite.utils import is_valid_name
 
@@ -119,7 +124,17 @@ def get_citations(
 
         # CASE 4: Token is a section marker.
         elif token_type is SectionToken:
-            citation = ShortLawCitation(cast(SectionToken, token), i)
+            section_token = cast(SectionToken, token)
+            # The prefix is short; a bounded window avoids rescanning the
+            # whole text for every marker
+            if re.compile(EXPLICIT_LAW_PREFIX_REGEX).search(
+                document.plain_text,
+                max(0, section_token.start - 50),
+                section_token.start,
+            ):
+                citation = UnknownCitation(section_token, i)
+            else:
+                citation = ShortLawCitation(section_token, i)
 
         # CASE 5: The token is not a citation.
         else:
