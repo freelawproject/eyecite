@@ -1032,6 +1032,13 @@ class FindTest(TestCase):
             ("See § 93a.", "§ 93a", "93a"),
             ("See § 78j(b).", "§ 78j(b)", "78j(b)"),
             ("under § 2000e-2 the", "§ 2000e-2", "2000e-2"),
+            # en dash separator, as U.S. Reports prints it
+            ("under § 2000e–2(a) the", "§ 2000e–2(a)", "2000e–2(a)"),
+            ("See § 1320a-7b(b).", "§ 1320a-7b(b)", "1320a-7b(b)"),
+            # a separator ends the section when no letter or digit follows
+            ("See § 484(a)-(c).", "§ 484(a)", "484(a)"),
+            # no-break space, which hyperscan's byte-level \s doesn't match
+            ("See §\xa01983.", "§\xa01983", "1983"),
             # roman-numeral and 3-digit subsections, wider than a single
             # letter or two digits
             (
@@ -1066,6 +1073,13 @@ class FindTest(TestCase):
             "§ ibid",
             "Notwithstanding §Analysis of the code applies.",
             "mid-word cross§reference too",
+            "See § 300aa-11.",
+            "See § 402A.",
+            # a separator followed by a letter or digit means the number
+            # continues past what the regex can capture
+            "See § 1.401(k)-1.",
+            "See § 5/12-3.2.",
+            "See § 9-A:1.",
         )
         for text in unparsed_sections:
             for tokenizer in tested_tokenizers:

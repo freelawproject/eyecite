@@ -11,10 +11,11 @@ Features:
 Changes:
 - `UnknownCitation` is no longer emitted for section markers; section tokens
   now produce `ShortLawCitation`. Section numbers with a letter glued to the
-  digits (`§ 93a`, `§ 78j(b)`, `§ 2000e-2`) are captured, which
-  `reporters_db`'s `law_section` does not yet allow for full cites. A marker
-  whose number can't be parsed at all still yields a `ShortLawCitation`
-  spanning the bare marker, with `groups["section"]` set to `None` (#329)
+  digits (`§ 93a`, `§ 78j(b)`, `§ 2000e-2`, `§ 1320a-7b`) or joined by an en
+  dash (`§ 2000e–2`) are captured, which `reporters_db`'s `law_section` does
+  not yet allow for full cites. A marker whose number can't be parsed whole
+  (`§ 402A`, `§ 1.401(k)-1`) still yields a `ShortLawCitation` spanning the
+  bare marker, with `groups["section"]` set to `None` (#329)
 - CI: Publish to PyPI with trusted publishing instead of an API token. #373
 - Add a PR template with an AI Disclosure section.
 - CI: the benchmark now works on fork and Dependabot PRs, with commenting and artifact pushes split into a separate privileged workflow, and fork PRs gated behind a `run-benchmark` label. #332

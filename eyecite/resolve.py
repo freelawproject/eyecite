@@ -194,6 +194,7 @@ def _resolve_shortcase_citation(
 def _resolve_shortlaw_citation(
     short_citation: ShortLawCitation,
     resolved_full_cites: ResolvedFullCites,
+    resolve_full_citation: Callable[[FullCitation], ResourceType],
 ) -> ResourceType | None:
     """
     Resolve a bare section reference like "§ 484(a)" by walking backward
@@ -204,9 +205,15 @@ def _resolve_shortlaw_citation(
     resolution rather than being leapfrogged.
 
     On a match, backfills the inherited reporter and title into
-    short_citation.metadata. Unlike shortcase resolution, this can mint a
-    resource that no full citation produced.
+    short_citation.metadata and resolves a synthetic full citation with
+    resolve_full_citation, so callers get their own resource type back.
+    Unlike shortcase resolution, this can yield a resource that no full
+    citation in the text produced.
     """
+    # Cleared up front so a citation resolved again without an antecedent
+    # doesn't keep the identity backfilled by an earlier call
+    short_citation.metadata.reporter = None
+    short_citation.metadata.title = None
     section = short_citation.groups.get("section")
     if not section:
         return None
@@ -237,7 +244,7 @@ def _resolve_shortlaw_citation(
             variation_editions=full_citation.variation_editions,
             edition_guess=full_citation.edition_guess,
         )
-        return Resource(synthetic)
+        return resolve_full_citation(synthetic)
     return None
 
 
@@ -325,7 +332,11 @@ def resolve_citations(
         ResourceType | None,
     ] = _resolve_id_citation,
     resolve_shortlaw_citation: Callable[
-        [ShortLawCitation, ResolvedFullCites],
+        [
+            ShortLawCitation,
+            ResolvedFullCites,
+            Callable[[FullCitation], ResourceType],
+        ],
         ResourceType | None,
     ] = _resolve_shortlaw_citation,
 ) -> dict[ResourceType, list[_SomeCitationT]]:
@@ -369,7 +380,9 @@ def resolve_citations(
         resolve_id_citation: A function that resolves
             `eyecite.models.IdCitation` objects to resources.
         resolve_shortlaw_citation: A function that resolves
-            `eyecite.models.ShortLawCitation` objects to resources.
+            `eyecite.models.ShortLawCitation` objects to resources. It also
+            receives `resolve_full_citation`, which the default uses to
+            resolve the full citation a short cite inherits from.
 
     Returns:
         A dictionary mapping `eyecite.models.ResourceType` objects (the keys)
@@ -400,7 +413,7 @@ def resolve_citations(
         # If the citation is a short law citation, try to resolve it
         elif isinstance(citation, ShortLawCitation):
             resolution = resolve_shortlaw_citation(
-                citation, resolved_full_cites
+                citation, resolved_full_cites, resolve_full_citation
             )
 
         # If the citation is a supra citation, try to resolve it

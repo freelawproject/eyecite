@@ -409,6 +409,55 @@ class ResolveTest(TestCase):
             },
         )
 
+    def test_shortlaw_en_dash_distinct_resources(self):
+        """Do en dash joined sections resolve whole, rather than truncating
+        to "2000e" and merging into one resource?"""
+        text = "42 U.S.C. § 1981. See § 2000e–2(a) and § 2000e–3(a)."
+        _, _, formatted = self.resolve_text(text)
+        self.assertEqual(
+            formatted,
+            {
+                "42 U.S.C. § 1981": ["42 U.S.C. § 1981"],
+                "§ 2000e–2(a)": ["§ 2000e–2(a)"],
+                "§ 2000e–3(a)": ["§ 2000e–3(a)"],
+            },
+        )
+
+    def test_shortlaw_custom_full_resolver(self):
+        """Does a caller's resolve_full_citation also resolve short law
+        cites, so no eyecite Resource leaks in beside the caller's own
+        resource type?"""
+
+        def resolve_full(full_cite):
+            groups = full_cite.groups
+            return (
+                f"{groups['title']} {groups['reporter']} {groups['section']}"
+            )
+
+        citations = get_citations("12 U. S. C. § 1 et seq. See § 484(a).")
+        resolutions = resolve_citations(
+            citations, resolve_full_citation=resolve_full
+        )
+        self.assertEqual(
+            {k: [c.matched_text() for c in v] for k, v in resolutions.items()},
+            {
+                "12 U. S. C. 1": ["12 U. S. C. § 1"],
+                "12 U. S. C. 484(a)": ["§ 484(a)"],
+            },
+        )
+
+    def test_shortlaw_metadata_reset(self):
+        """Does resolving a short cite again without an antecedent clear the
+        identity backfilled by an earlier resolution?"""
+        citations = get_citations("12 U. S. C. § 1 et seq. See § 484(a).")
+        resolve_citations(citations)
+        (short,) = self.shortlaw_cites(citations)
+        self.assertEqual(short.metadata.title, "12")
+
+        self.assertEqual(resolve_citations([short]), {})
+        self.assertIsNone(short.metadata.reporter)
+        self.assertIsNone(short.metadata.title)
+
     def test_shortlaw_pub_l_resolution(self):
         """Does a short cite inherit from a Pub. L. antecedent (uncodified
         statute), skipping the page-based Stat. cite in between?"""
