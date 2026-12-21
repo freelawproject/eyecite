@@ -4,14 +4,14 @@
 
 Gains and Losses
 ---------
-There were 873 gains and 285 losses.
+There were 865 gains and 276 losses.
 
 Total citations found: base **15988**, PR **15988** (net **+0**).
 
 <details>
 <summary>Click here to see details.</summary>
 
-There were 1158 changes so we are only displaying the first 50. You can review the
+There were 1141 changes so we are only displaying the first 50. You can review the
 entire list by downloading the output.csv file linked above.
 
 |     id     |           Gain           |     Loss    |
@@ -26,9 +26,7 @@ entire list by downloading the output.csv file linked above.
 |  4639543   |       §§ 3-310(P)        |             |
 |  4639543   |                          |      §      |
 |  4639543   |                          |      §§     |
-|  4606371   |          § 1.71          |             |
 |  4606371   |      § 71(b)(1)(D)       |             |
-|  4606371   |                          |      §      |
 |  4646271   |          § 431           |             |
 |  4646271   |           § 63           |             |
 |  4646271   |                          |      §      |
@@ -66,6 +64,8 @@ entire list by downloading the output.csv file linked above.
 |  4746031   |           § 7            |             |
 |  4746031   |                          |      §      |
 |  4776531   |           § 11           |             |
+|  4776531   |           §§ 4           |             |
+|  4776531   |                          |      §      |
 
 
 </details>
@@ -81,6 +81,6 @@ Time Chart
 Generated Files
 ---------
 
-[Base (main) Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/335/results/6b750619deeeb74f35deb11727e007ac5e8dd98a.json)
-[PR Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/335/results/4d721b25f4bcd044959f03536c1e4924887896df.json)
+[Base (main) Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/335/results/adf10613d733573a6bbdd5498780b06594a825c7.json)
+[PR Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/335/results/bf7b0f964b3f4c8562e5993ca2787370548e4754.json)
 [Full Output CSV ](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/335/results/output.csv)
