@@ -2104,7 +2104,7 @@ class FindTest(TestCase):
         mock_warn.assert_not_called()
 
     def test_en_dash_pin_cite_ranges(self):
-        """Pin cites with an en dash (U+2013) should work like hyphen ranges."""
+        """Pin cites with an en dash (U+2013) or em dash (U+2014) should work like hyphen ranges."""
         cases = [
             (
                 "Smith v. Jones, 1 F.3d 2, 5\u20137 (9th Cir. 1990).",
@@ -2146,6 +2146,16 @@ class FindTest(TestCase):
                 "12 Harv. L. Rev. 1, 5\u20137 (1898)",
                 "5\u20137",
             ),
+            (
+                "Id. at 217\u201422.",
+                "Id. at 217\u201422",
+                "at 217\u201422",
+            ),
+            (
+                "bob Lissner v. Test 1 U.S. 12, 347\u2014348 (4th Cir. 1982)",
+                "Lissner v. Test 1 U.S. 12, 347\u2014348 (4th Cir. 1982)",
+                "347\u2014348",
+            ),
         ]
         for text, expected_span, expected_pin in cases:
             with self.subTest(text=text):
@@ -2153,7 +2163,13 @@ class FindTest(TestCase):
                 self.assertEqual(text[slice(*cite.full_span())], expected_span)
                 self.assertEqual(cite.metadata.pin_cite, expected_pin)
 
-        # An em dash (U+2014) separates clauses, not page numbers.
-        em_dash_text = "Id. at 217\u201422."
-        em_cite = get_citations(em_dash_text)[-1]
-        self.assertIsNone(em_cite.metadata.pin_cite)
+        # Em dashes introducing prose clauses (not digits-dash-digits followed
+        # by valid pin-cite termination) still produce no pin cite.
+        non_matching = [
+            "Harris Trust v. Salomon, 530 U.S. 238, 241\u2014the court held (2000)",
+            "Harris Trust v. Salomon, 530 U.S. 238, 241\u20142000 was a good year",
+        ]
+        for text in non_matching:
+            with self.subTest(text=text):
+                cite = get_citations(text)[-1]
+                self.assertIsNone(cite.metadata.pin_cite)

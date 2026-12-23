@@ -16,9 +16,10 @@ Changes:
 - Use generics in `resolve_citations()`, `filter_citations()`, `annotate_citations()`, and `disambiguate_reporters()`.
 
 Fixes:
-- Recognize page ranges written with an en dash (`–`, U+2013) in pin cites
-  (such as `Id. at 217–22`), so full, short, `Id.`, `supra`, and journal
-  citations keep their pin cite and full span. #376
+- Recognize page ranges written with an en dash (`–`, U+2013) or em dash
+  (`—`, U+2014) in pin cites (such as `Id. at 217–22` or `Id. at 217—22`),
+  so full, short, `Id.`, `supra`, and journal citations keep their pin cite
+  and full span. #376
 - CI: harden the benchmark's `repository_dispatch` job against shell script
   injection by passing `client_payload` values through the environment and
   validating their shape, instead of interpolating them into `run:`. #337
