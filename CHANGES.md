@@ -14,6 +14,7 @@ Changes:
 - CI: benchmark runs are superseded when a PR is updated, time out after 15 minutes, and pin their third-party action to a commit SHA. #332
 - CI: GitHub workflows are brought up-to-date with the sibling repositories `courts-db`, `reporters-db`, and `juriscraper` .
 - Use generics in `resolve_citations()`, `filter_citations()`, `annotate_citations()`, and `disambiguate_reporters()`.
+- Docs: remove the old contributor license agreement form. The README now says that the agreement is signed online through the CLA Assistant bot.
 
 Fixes:
 - Recognize page ranges written with an en dash (`–`, U+2013) or em dash
