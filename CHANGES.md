@@ -17,6 +17,10 @@ Changes:
 - Docs: remove the old contributor license agreement form. The README now says that the agreement is signed online through the CLA Assistant bot.
 
 Fixes:
+- Recognize page ranges written with an en dash (`–`, U+2013) or em dash
+  (`—`, U+2014) in pin cites (such as `Id. at 217–22` or `Id. at 217—22`),
+  so full, short, `Id.`, `supra`, and journal citations keep their pin cite
+  and full span. #376
 - CI: harden the benchmark's `repository_dispatch` job against shell script
   injection by passing `client_payload` values through the environment and
   validating their shape, instead of interpolating them into `run:`. #337
