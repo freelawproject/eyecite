@@ -8,15 +8,21 @@ Features:
 -
 
 Changes:
+- CI: Publish to PyPI with trusted publishing instead of an API token. #373
 - Add a PR template with an AI Disclosure section.
 - CI: the benchmark now works on fork and Dependabot PRs, with commenting and artifact pushes split into a separate privileged workflow, and fork PRs gated behind a `run-benchmark` label. #332
 - CI: benchmark runs are superseded when a PR is updated, time out after 15 minutes, and pin their third-party action to a commit SHA. #332
 - CI: GitHub workflows are brought up-to-date with the sibling repositories `courts-db`, `reporters-db`, and `juriscraper` .
 - Use generics in `resolve_citations()`, `filter_citations()`, `annotate_citations()`, and `disambiguate_reporters()`.
+- Docs: remove the old contributor license agreement form. The README now says that the agreement is signed online through the CLA Assistant bot.
 - `get_citations()` now sets `document` on `ReferenceCitation` objects, as it
   already did for other citations.
 
 Fixes:
+- Recognize page ranges written with an en dash (`–`, U+2013) or em dash
+  (`—`, U+2014) in pin cites (such as `Id. at 217–22` or `Id. at 217—22`),
+  so full, short, `Id.`, `supra`, and journal citations keep their pin cite
+  and full span. #376
 - CI: harden the benchmark's `repository_dispatch` job against shell script
   injection by passing `client_payload` values through the environment and
   validating their shape, instead of interpolating them into `run:`. #337
@@ -24,6 +30,9 @@ Fixes:
   `clean_steps` was omitted or lacked `"html"`. The documented fallback that
   prepends the `html` step was both unreachable and broken.
 - Fix "no changes" label handling for `CHANGES.md`
+- CI: lock `pyahocorasick` 2.3.1 instead of 2.0.0. 2.0.0 has no Python 3.12
+  wheels, and building it from source fails with GCC 15 (C23 makes `bool` a
+  keyword), which broke the Python 3.12 test and lint jobs.
 - `resolve_citations()` no longer resolves an `Id.` to a citation inside an
   explanatory parenthetical, such as `(citing X)` or `(quoting Y)` directly
   after a citation. It now refers back to the citation the parenthetical
