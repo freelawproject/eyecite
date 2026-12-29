@@ -28,6 +28,6 @@ Time Chart
 Generated Files
 ---------
 
-[Base (main) Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/360/results/b70a146d20f70b366baf150a1cc9e82229ef5a0d.json)
-[PR Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/360/results/b2e57b8fe90e16769aa62fa56a34df81471420a2.json)
+[Base (main) Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/360/results/8a42eaee8bd00d513661154cff942bcb884d9f9e.json)
+[PR Output](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/360/results/304824621d40673cddaa743cdf636d1867a542d9.json)
 [Full Output CSV ](https://raw.githubusercontent.com/freelawproject/eyecite/artifacts/360/results/output.csv)
