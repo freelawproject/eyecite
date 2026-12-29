@@ -15,6 +15,8 @@ Changes:
 - CI: GitHub workflows are brought up-to-date with the sibling repositories `courts-db`, `reporters-db`, and `juriscraper` .
 - Use generics in `resolve_citations()`, `filter_citations()`, `annotate_citations()`, and `disambiguate_reporters()`.
 - Docs: remove the old contributor license agreement form. The README now says that the agreement is signed online through the CLA Assistant bot.
+- `get_citations()` now sets `document` on `ReferenceCitation` objects, as it
+  already did for other citations.
 
 Fixes:
 - Recognize page ranges written with an en dash (`–`, U+2013) or em dash
@@ -31,6 +33,12 @@ Fixes:
 - CI: lock `pyahocorasick` 2.3.1 instead of 2.0.0. 2.0.0 has no Python 3.12
   wheels, and building it from source fails with GCC 15 (C23 makes `bool` a
   keyword), which broke the Python 3.12 test and lint jobs.
+- `resolve_citations()` no longer resolves an `Id.` to a citation inside an
+  explanatory parenthetical, such as `(citing X)` or `(quoting Y)` directly
+  after a citation. It now refers back to the citation the parenthetical
+  belongs to, and is no longer dropped when the parenthetical's citation
+  can't be resolved. Prose asides like `(according to X)` and an `Id.` that
+  is itself inside a parenthetical behave as before. #348
 
 ## Current
 
