@@ -64,23 +64,23 @@ def _filter_by_matching_antecedent(
     resolved_full_cites: ResolvedFullCites,
     antecedent_guess: str,
 ) -> ResourceType | None:
-    matches: list[ResourceType] = []
-    ag: str = strip_punct(antecedent_guess)
-    for full_citation, resource in resolved_full_cites:
-        if not isinstance(full_citation, FullCaseCitation):
+    # strip_punct removes a straight apostrophe, so try the name as it is first
+    for ag in (antecedent_guess, strip_punct(antecedent_guess)):
+        if not any(char.isalnum() for char in ag):
             continue
-        if (
-            full_citation.metadata.defendant
-            and ag in full_citation.metadata.defendant
-        ) or (
-            full_citation.metadata.plaintiff
-            and ag in full_citation.metadata.plaintiff
-        ):
-            matches.append(resource)
-
-    # Remove duplicates and only accept if one candidate remains
-    matches = list(set(matches))
-    return matches[0] if len(matches) == 1 else None
+        matches = {
+            resource
+            for full_citation, resource in resolved_full_cites
+            if isinstance(full_citation, FullCaseCitation)
+            and (
+                ag in (full_citation.metadata.defendant or "")
+                or ag in (full_citation.metadata.plaintiff or "")
+            )
+        }
+        # Only accept if one candidate remains
+        if matches:
+            return matches.pop() if len(matches) == 1 else None
+    return None
 
 
 def _filter_by_matching_plaintiff_or_defendant_or_resolved_names(

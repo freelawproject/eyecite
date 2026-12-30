@@ -1481,6 +1481,41 @@ class FindTest(TestCase):
         cites = get_citations("Att'y at 332, 113 S.Ct. 2106")
         self.assertEqual(cites[0].metadata.antecedent_guess, "Att'y")
 
+    def test_apostrophe_supra_resolves_to_full_citation(self):
+        """A straight-apostrophe supra antecedent ("O'Brien") must still
+        resolve to its full citation, although strip_punct turns it
+        into "OBrien"."""
+        from eyecite import resolve_citations
+
+        text = "O'Brien v. Roe, 121 U.S. 5 (1922). O'Brien, supra, at 9."
+        resolutions = resolve_citations(get_citations(text))
+        supra_targets = [
+            resource.citation.matched_text()
+            for resource, cites in resolutions.items()
+            for c in cites
+            if type(c).__name__ == "SupraCitation"
+        ]
+        self.assertEqual(supra_targets, ["121 U.S. 5"])
+
+    def test_apostrophe_abbreviation_after_line_break_keeps_pin_cite(self):
+        """A line break and a run of spaces before an apostrophe
+        abbreviation ("Comm'n") must not drop the pin cite."""
+        for apostrophe in ("'", "\u2019"):
+            with self.subTest(apostrophe=apostrophe):
+                text = (
+                    "Popowsky v. Pa. Pub. Util.\n"
+                    + " " * 18
+                    + "Comm"
+                    + apostrophe
+                    + "n, 706 A.2d 1197, 1201 (Pa. 1997)."
+                )
+                cites = [
+                    c
+                    for c in get_citations(text)
+                    if isinstance(c, FullCaseCitation)
+                ]
+                self.assertEqual(cites[0].metadata.pin_cite, "1201")
+
     def test_markup_plaintiff_and_antecedent_guesses(self) -> None:
         # Can we identify full case names in markup text
         test_pairs = (
