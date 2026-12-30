@@ -45,7 +45,7 @@ Contributions & Support
 
 Please see the issues list on GitHub for things we need, or start a conversation if you have questions or need support.
 
-If you are fixing bugs or adding features, before you make your first contribution, we'll need a signed contributor license agreement. See the template in the root of the repo for how to get that taken care of.
+If you are fixing bugs or adding features, you'll need to sign our contributor license agreement before we can accept your first contribution. You sign it online; there's nothing to print or email. When you open your first pull request, the CLA Assistant bot will comment with a link.
 
 API
 ===
