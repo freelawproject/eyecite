@@ -1497,6 +1497,26 @@ class FindTest(TestCase):
         ]
         self.assertEqual(supra_targets, ["121 U.S. 5"])
 
+    def test_apostrophe_supra_resolves_across_apostrophe_forms(self):
+        """A supra antecedent must resolve when it uses a different
+        apostrophe form (straight or curly) from its full citation."""
+        from eyecite import resolve_citations
+
+        for full_form, supra_form in (("'", "\u2019"), ("\u2019", "'")):
+            with self.subTest(full=full_form, supra=supra_form):
+                text = (
+                    f"O{full_form}Brien v. Roe, 121 U.S. 5 (1922). "
+                    f"O{supra_form}Brien, supra, at 9."
+                )
+                resolutions = resolve_citations(get_citations(text))
+                supra_targets = [
+                    resource.citation.matched_text()
+                    for resource, cites in resolutions.items()
+                    for c in cites
+                    if type(c).__name__ == "SupraCitation"
+                ]
+                self.assertEqual(supra_targets, ["121 U.S. 5"])
+
     def test_apostrophe_abbreviation_after_line_break_keeps_pin_cite(self):
         """A line break and a run of spaces before an apostrophe
         abbreviation ("Comm'n") must not drop the pin cite."""

@@ -64,6 +64,12 @@ def _filter_by_matching_antecedent(
     resolved_full_cites: ResolvedFullCites,
     antecedent_guess: str,
 ) -> ResourceType | None:
+    # A case name can use a straight apostrophe in one citation and a curly
+    # one in another, so both sides are compared with straight apostrophes.
+    def straight(text: str | None) -> str:
+        return (text or "").replace("\u2019", "'")
+
+    antecedent_guess = straight(antecedent_guess)
     # strip_punct removes a straight apostrophe, so try the name as it is first
     for ag in (antecedent_guess, strip_punct(antecedent_guess)):
         if not any(char.isalnum() for char in ag):
@@ -73,8 +79,8 @@ def _filter_by_matching_antecedent(
             for full_citation, resource in resolved_full_cites
             if isinstance(full_citation, FullCaseCitation)
             and (
-                ag in (full_citation.metadata.defendant or "")
-                or ag in (full_citation.metadata.plaintiff or "")
+                ag in straight(full_citation.metadata.defendant)
+                or ag in straight(full_citation.metadata.plaintiff)
             )
         }
         # Only accept if one candidate remains
