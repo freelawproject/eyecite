@@ -64,23 +64,29 @@ def _filter_by_matching_antecedent(
     resolved_full_cites: ResolvedFullCites,
     antecedent_guess: str,
 ) -> ResourceType | None:
-    matches: list[ResourceType] = []
-    ag: str = strip_punct(antecedent_guess)
-    for full_citation, resource in resolved_full_cites:
-        if not isinstance(full_citation, FullCaseCitation):
-            continue
-        if (
-            full_citation.metadata.defendant
-            and ag in full_citation.metadata.defendant
-        ) or (
-            full_citation.metadata.plaintiff
-            and ag in full_citation.metadata.plaintiff
-        ):
-            matches.append(resource)
+    # A case name can use a straight apostrophe in one citation and a curly
+    # one in another, so both sides are compared with straight apostrophes.
+    def straight(text: str | None) -> str:
+        return (text or "").replace("\u2019", "'")
 
-    # Remove duplicates and only accept if one candidate remains
-    matches = list(set(matches))
-    return matches[0] if len(matches) == 1 else None
+    antecedent_guess = straight(antecedent_guess)
+    # strip_punct removes a straight apostrophe, so try the name as it is first
+    for ag in (antecedent_guess, strip_punct(antecedent_guess)):
+        if not any(char.isalnum() for char in ag):
+            continue
+        matches = {
+            resource
+            for full_citation, resource in resolved_full_cites
+            if isinstance(full_citation, FullCaseCitation)
+            and (
+                ag in straight(full_citation.metadata.defendant)
+                or ag in straight(full_citation.metadata.plaintiff)
+            )
+        }
+        # Only accept if one candidate remains
+        if matches:
+            return matches.pop() if len(matches) == 1 else None
+    return None
 
 
 def _filter_by_matching_plaintiff_or_defendant_or_resolved_names(

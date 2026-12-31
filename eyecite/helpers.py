@@ -363,7 +363,10 @@ def _process_case_name(
         else:
             plaintiff, defendant = "", splits[0]
         plaintiff = plaintiff.strip(f"{whitespace},(")
-        clean_plaintiff = re.sub(r"\b[a-z]\w*\b", "", plaintiff)
+        # Remove lowercase words, but not the lowercase tail of an
+        # apostrophe abbreviation like "Att'y" or "Comm'n" (#296): a
+        # fragment directly after an apostrophe is part of the word.
+        clean_plaintiff = re.sub(r"(?<!['’])\b[a-z]\w*\b", "", plaintiff)
         plaintiff = strip_stop_words(clean_plaintiff)
         citation.metadata.plaintiff = plaintiff
     else:
@@ -874,8 +877,8 @@ def add_pre_citation(citation: FullCaseCitation, document: Document) -> None:
         citation.metadata.pin_cite_span_start = citation.span()[0] - (
             end - start
         )
+        citation.metadata.pin_cite = clean_pin_cite(m["pin_cite"]) or None
 
-    citation.metadata.pin_cite = clean_pin_cite(m["pin_cite"]) or None
     citation.metadata.antecedent_guess = m["antecedent"]
     match_length = m.span()[1] - m.span()[0]
     citation.full_span_start = citation.span()[0] - match_length

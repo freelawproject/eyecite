@@ -17,6 +17,12 @@ Changes:
 - Docs: remove the old contributor license agreement form. The README now says that the agreement is signed online through the CLA Assistant bot.
 
 Fixes:
+- Case names containing apostrophe abbreviations (Att'y, Comm'n, Nat'l,
+  P'ship, ...) are no longer truncated at the apostrophe. The antecedent
+  regexes in `regexes.py` now allow straight and curly apostrophes, and the
+  plaintiff cleanup in `helpers.py` no longer strips the lowercase tail of
+  such abbreviations (a supra antecedent of "Nat'l" was extracted as just
+  "l"). #296
 - Recognize page ranges written with an en dash (`–`, U+2013) or em dash
   (`—`, U+2014) in pin cites (such as `Id. at 217–22` or `Id. at 217—22`),
   so full, short, `Id.`, `supra`, and journal citations keep their pin cite

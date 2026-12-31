@@ -1433,6 +1433,109 @@ class FindTest(TestCase):
             cites = get_citations(markup_text=markup, clean_steps=["html"])
         self.assertEqual([c.matched_text() for c in cites], ["1 U.S. 1"])
 
+    def test_apostrophe_abbreviations_in_case_names(self):
+        """Regression test for #296: Indigo Book abbreviations with
+        internal apostrophes (Att'y, Comm'n, P'ship, Nat'l, ...) must
+        not be truncated at the apostrophe in plaintiffs or in
+        short-form and supra antecedents."""
+        # Full citation plaintiffs (the issue's examples, plus
+        # neighbors with straight and curly apostrophes):
+        plaintiff_pairs = [
+            (
+                "Att'y Grievance Comm'n v. Glenn, 341 Md. 448 (2003).",
+                "Att'y Grievance Comm'n",
+            ),
+            (
+                "Keaau Dev. P'ship LLC v. Lawrence, 571 P.3d 958 (2025).",
+                "Keaau Dev. P'ship LLC",
+            ),
+            (
+                "Att’y Grievance Comm’n v. Glenn, 341 Md. 448 (2003).",
+                "Att’y Grievance Comm’n",
+            ),
+            (
+                "Smith v. Dep't of Revenue, 123 U.S. 456 (2000).",
+                "Smith",
+            ),
+        ]
+        for text, expected_plaintiff in plaintiff_pairs:
+            with self.subTest(text=text):
+                cites = [
+                    c
+                    for c in get_citations(text)
+                    if isinstance(c, FullCaseCitation)
+                ]
+                self.assertEqual(
+                    cites[0].metadata.plaintiff, expected_plaintiff
+                )
+
+        # Supra antecedent: was truncated to just "l" for "Nat'l":
+        cites = get_citations(
+            "Nat'l R.R. Passenger Corp. v. X, 123 U.S. 456 (2000). "
+            "Nat'l, supra, at 5."
+        )
+        supra = [c for c in cites if type(c).__name__ == "SupraCitation"]
+        self.assertEqual(supra[0].metadata.antecedent_guess, "Nat'l")
+
+        # Reference-citation antecedent (PRE_FULL_CITATION_REGEX path):
+        cites = get_citations("Att'y at 332, 113 S.Ct. 2106")
+        self.assertEqual(cites[0].metadata.antecedent_guess, "Att'y")
+
+    def test_apostrophe_supra_resolves_to_full_citation(self):
+        """A straight-apostrophe supra antecedent ("O'Brien") must still
+        resolve to its full citation, although strip_punct turns it
+        into "OBrien"."""
+        from eyecite import resolve_citations
+
+        text = "O'Brien v. Roe, 121 U.S. 5 (1922). O'Brien, supra, at 9."
+        resolutions = resolve_citations(get_citations(text))
+        supra_targets = [
+            resource.citation.matched_text()
+            for resource, cites in resolutions.items()
+            for c in cites
+            if type(c).__name__ == "SupraCitation"
+        ]
+        self.assertEqual(supra_targets, ["121 U.S. 5"])
+
+    def test_apostrophe_supra_resolves_across_apostrophe_forms(self):
+        """A supra antecedent must resolve when it uses a different
+        apostrophe form (straight or curly) from its full citation."""
+        from eyecite import resolve_citations
+
+        for full_form, supra_form in (("'", "\u2019"), ("\u2019", "'")):
+            with self.subTest(full=full_form, supra=supra_form):
+                text = (
+                    f"O{full_form}Brien v. Roe, 121 U.S. 5 (1922). "
+                    f"O{supra_form}Brien, supra, at 9."
+                )
+                resolutions = resolve_citations(get_citations(text))
+                supra_targets = [
+                    resource.citation.matched_text()
+                    for resource, cites in resolutions.items()
+                    for c in cites
+                    if type(c).__name__ == "SupraCitation"
+                ]
+                self.assertEqual(supra_targets, ["121 U.S. 5"])
+
+    def test_apostrophe_abbreviation_after_line_break_keeps_pin_cite(self):
+        """A line break and a run of spaces before an apostrophe
+        abbreviation ("Comm'n") must not drop the pin cite."""
+        for apostrophe in ("'", "\u2019"):
+            with self.subTest(apostrophe=apostrophe):
+                text = (
+                    "Popowsky v. Pa. Pub. Util.\n"
+                    + " " * 18
+                    + "Comm"
+                    + apostrophe
+                    + "n, 706 A.2d 1197, 1201 (Pa. 1997)."
+                )
+                cites = [
+                    c
+                    for c in get_citations(text)
+                    if isinstance(c, FullCaseCitation)
+                ]
+                self.assertEqual(cites[0].metadata.pin_cite, "1201")
+
     def test_markup_plaintiff_and_antecedent_guesses(self) -> None:
         # Can we identify full case names in markup text
         test_pairs = (
