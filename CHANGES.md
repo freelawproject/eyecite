@@ -8,6 +8,14 @@ Features:
 -
 
 Changes:
+- **Breaking:** `get_citations()` and `annotate_citations()` now take an
+  `eyecite.Document` as their first argument instead of the `plain_text`,
+  `markup_text`, `source_text`, `clean_steps`, `use_dmp` and `offset_updater`
+  arguments. Build it once with `Document(text, has_markup=..., clean_steps=...)`
+  and pass it to both. `Document` attributes are renamed: `plain_text` is now
+  `cleaned_text`, `markup_text` is now `source_text` with `has_markup=True`,
+  and `plain_to_markup` / `markup_to_plain` are now `cleaned_to_source` /
+  `source_to_cleaned`. #278
 - CI: Publish to PyPI with trusted publishing instead of an API token. #373
 - Add a PR template with an AI Disclosure section.
 - CI: the benchmark now works on fork and Dependabot PRs, with commenting and artifact pushes split into a separate privileged workflow, and fork PRs gated behind a `run-benchmark` label. #332
