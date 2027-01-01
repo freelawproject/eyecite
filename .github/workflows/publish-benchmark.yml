@@ -121,7 +121,7 @@ jobs:
           commit_message: 'feat(ci): Add artifacts for PR# ${{ steps.pr.outputs.number }}'
 
       - name: Add or update PR comment from generated report
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           recreate: true
           number: ${{ steps.pr.outputs.number }}

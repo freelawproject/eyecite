@@ -214,7 +214,7 @@ jobs:
           version: "0.7.x"
 
       - name: Add or Update comment on PR that Test is running
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           recreate: true
           GITHUB_TOKEN: ${{ secrets.FREELAWBOT_TOKEN }}
@@ -269,7 +269,7 @@ jobs:
           commit_message: 'feat(ci): Add artifacts for PR #${{ github.event.client_payload.pr_number }}'
 
       - name: Add or Update PR Comment from Generated Report
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           recreate: true
           GITHUB_TOKEN: ${{ secrets.FREELAWBOT_TOKEN }}
